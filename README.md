@@ -35,6 +35,10 @@ The extension allows GNOME Shell 50 and 51. Fedora 44 / GNOME Shell 50.6 is
 runtime-tested. Fedora 45 / GNOME Shell 51 is enabled in metadata at the user's
 request, but no GNOME 51 runtime is available here to verify behavior.
 
+Left-click cycling requires **Desktop Icons NG (DING) to be disabled**. DING
+routes desktop clicks directly to its Wayland client, bypassing the clock gesture.
+The user accepted version 1.4.0 with DING disabled; DING compatibility remains open.
+
 ## Install
 
 Required runtime components: GNOME Shell 50 or 51, GJS, GTK4 and libadwaita.
@@ -91,12 +95,18 @@ gnome-extensions disable nex-clockg@greenfinch628.github.io
 Changes apply immediately and are stored in the extension's own GSettings path,
 `/org/gnome/shell/extensions/nex-clockg/`. The selected corner and padding use the primary monitor's
 work area and follows work-area and monitor changes. Offsets are clamped to the
-available area. The widget is not draggable and does not intercept desktop clicks.
+available area. Left-click anywhere on the visible circular face to cycle
+**Smooth → Tick → Disabled → Smooth**. The cycle reads the current settings,
+applies immediately, and persists through GSettings. Re-enabling through this
+cycle always selects Smooth. Right-click retains the desktop context menu, and
+middle-click retains its existing behavior. The widget is not draggable, and
+dragging across the face does not change the mode.
 It hides in overview and on the lock screen. Application windows cover it when Always on Top is Off (the default for both new
 and existing installations). Switching this preference reparents the same actor
 immediately, preserving position, size, appearance and saved settings. On places
 it above normal windows but below Shell chrome and modal/top windows. Both modes
-hide during overview and lock; neither intercepts clicks. GNOME 51 is allowed but remains
+hide during overview and lock. The drawing actor remains non-reactive; a primary-click
+gesture handles mode cycling without taking over right- or middle-clicks. GNOME 51 is allowed but remains
 unverified at runtime.
 
 Logical pixels scale with the desktop. St.DrawingArea supplies the scale-aware
@@ -143,7 +153,9 @@ backend, Python PyGObject, a session D-Bus daemon, GTK4 and libadwaita:
 
 It creates private XDG data/config/runtime directories under `/tmp`, starts a
 separate headless Shell and tests settings, actual repaint rates, overview behavior,
-cleanup, and preferences. A temporary helper extension enables Shell Eval only
+cleanup, preferences, real pointer mode cycling, right-click desktop menus in both
+stacking modes, and drag suppression. A transparent desktop-client test exercises
+hit testing but does not reproduce DING's native client input routing. A temporary helper extension enables Shell Eval only
 inside that isolated session. The helper is never included in the release ZIP.
 `./tests/persistence.sh` separately verifies settings across private dconf sessions.
 
@@ -151,9 +163,10 @@ The integration test stops its Shell on exit and retains its temporary logs for 
 
 ## Release
 
-Version 1.3.0 is prepared locally. Repository:
-`greenfinch628/nex-clockg`. Nothing is published automatically.
-Review `docs/VERIFICATION.md`, complete the outstanding platform checks, and obtain
-explicit approval before GitHub publication or release creation.
+Version 1.4.0 was accepted on December 3, 2026, with DING disabled. Repository:
+`greenfinch628/nex-clockg`. See `docs/VERIFICATION.md` for tested behavior and
+remaining platform limitations. The distribution is
+`dist/nex-clockg@greenfinch628.github.io.shell-extension.zip`; the existing
+installation scripts and archive layout are unchanged.
 
 License: MIT.

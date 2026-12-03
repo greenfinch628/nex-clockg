@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
@@ -35,6 +36,19 @@ export default class NexClock extends Extension {
             this._connect(Main.overview, 'hidden', () => this._visibility());
             this._connect(Main.sessionMode, 'updated', () => this._visibility());
             this._connect(this._actor, 'notify::mapped', () => this._restart());
+            // Capture only primary clicks over the face; the actor stays non-reactive.
+            // A gesture sees presses consumed by Shell's own desktop gestures.
+            this._click = new Clutter.ClickGesture({required_button: Clutter.BUTTON_PRIMARY});
+            this._connect(this._click, 'should-handle-sequence', (_gesture, event) =>
+                event.type() === Clutter.EventType.BUTTON_PRESS &&
+                event.get_button() === Clutter.BUTTON_PRIMARY &&
+                this._onFace(...event.get_coords()));
+            this._connect(this._click, 'may-recognize', gesture => {
+                const {x, y} = gesture.get_coords_abs();
+                return this._onFace(x, y);
+            });
+            this._connect(this._click, 'recognize', () => this._cycleSeconds());
+            global.stage.add_action_full('nex-clockg-click', Clutter.EventPhase.CAPTURE, this._click);
             this._configure();
         } catch (error) {
             this.disable();
@@ -44,6 +58,51 @@ export default class NexClock extends Extension {
 
     _connect(object, signal, callback) {
         this._signals.push([object, object.connect(signal, callback)]);
+    }
+
+    _onFace(x, y) {
+        if (!this._actor?.mapped || !this._actor.visible || !this._aboveInputTarget(x, y))
+            return false;
+        const [ax, ay] = this._actor.get_transformed_position();
+        const [width, height] = this._actor.get_transformed_size();
+        return Math.hypot((x - ax) / width - 0.5, (y - ay) / height - 0.5) <= 0.5;
+    }
+
+    _cycleSeconds() {
+        if (!this._settings.get_boolean('show-second-hand')) {
+            this._settings.set_string('movement', 'smooth');
+            this._settings.set_boolean('show-second-hand', true);
+        } else if (this._settings.get_string('movement') === 'smooth') {
+            this._settings.set_string('movement', 'tick');
+        } else {
+            this._settings.set_boolean('show-second-hand', false);
+        }
+    }
+
+    _aboveInputTarget(x, y) {
+        // ALL also picks full-screen non-reactive Shell containers. Compare the
+        // real input target's stacking order instead, without changing picking.
+        const clockPath = [];
+        for (let actor = this._actor; actor; actor = actor.get_parent())
+            clockPath.push(actor);
+        let target = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
+        while (target) {
+            // Desktop-icon surfaces (for example DING) are transparent desktop
+            // input targets above the wallpaper, not windows covering the clock.
+            if (target instanceof Meta.WindowActor &&
+                target.meta_window.get_window_type() === Meta.WindowType.DESKTOP)
+                return true;
+            if (clockPath.includes(target))
+                return true;
+            const parent = target.get_parent();
+            const index = clockPath.indexOf(parent);
+            if (index > 0) {
+                const siblings = parent.get_children();
+                return siblings.indexOf(clockPath[index - 1]) > siblings.indexOf(target);
+            }
+            target = parent;
+        }
+        return false;
     }
 
     _configure() {
@@ -133,6 +192,10 @@ export default class NexClock extends Extension {
     }
 
     disable() {
+        if (this._click) {
+            global.stage.remove_action(this._click);
+            this._click = null;
+        }
         this._stop();
         for (const [object, id] of this._signals ?? [])
             object.disconnect(id);

@@ -10,6 +10,10 @@ def evaluate(code):
     return json.loads(result) if result else None
 uuid = 'nex-clockg@greenfinch628.github.io'
 evaluate("global.clockTest = Main.extensionManager.lookup('" + uuid + "').stateObj; true")
+for _ in range(100):
+    if evaluate("!Main.layoutManager._startingUp"):
+        break
+    time.sleep(.1)
 evaluate("Main.overview.hide(); true")
 time.sleep(1)
 def snapshot():
@@ -25,6 +29,46 @@ def state():
 s = state()
 assert s['state'] == 1 and s['mapped'] and s['actors'] == 1 and s['timer'] > 0, s
 print('PASS: GNOME 50.6 loads desktop clock, maps actor, schedules animation.')
+# Real compositor pointer input exercises stage capture and picking, not a mock.
+evaluate("global.clickClutter=imports.gi.Clutter; global.clickPointer=global.stage.get_context().get_backend().get_default_seat().create_virtual_device(global.clickClutter.InputDeviceType.POINTER_DEVICE); true")
+def pointer(x, y, button=None, pressed=False):
+    evaluate(f"global.clickPointer.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(),{x},{y}); true")
+    for _ in range(40):
+        evaluate(f"global.clickPointer.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(),{x},{y}); true")
+        time.sleep(.05)
+        if evaluate(f"global.get_pointer()[0]==={x} && global.get_pointer()[1]==={y}"):
+            break
+    else:
+        raise AssertionError(('pointer did not settle', evaluate('global.get_pointer()'), x, y))
+    if button is not None:
+        evaluate(f"global.clickPointer.notify_button(imports.gi.GLib.get_monotonic_time(),{button},global.clickClutter.ButtonState.{'PRESSED' if pressed else 'RELEASED'}); true")
+    time.sleep(.15)
+evaluate("global.clockTest._settings.set_string('corner','bottom-left'); true")
+pointer(400, 400)
+evaluate("Main.overview.hide(); true")
+time.sleep(1)
+for on_top in [False, True]:
+    evaluate(f"global.clockTest._settings.set_boolean('always-on-top',{str(on_top).lower()}); true")
+    x, y = evaluate("[global.clockTest._actor.x+global.clockTest._actor.width/2,global.clockTest._actor.y+global.clockTest._actor.height/2]")
+    for movement, shown in [('tick', True), ('tick', False), ('smooth', True)]:
+        pointer(x, y, 1, True)
+        pointer(x, y, 1, False)
+        assert evaluate(f"global.clockTest._settings.get_string('movement')==='{movement}' && global.clockTest._settings.get_boolean('show-second-hand')==={str(shown).lower()}"), (on_top, movement, shown)
+    # Right and middle input remain unhandled; a drag must not cycle.
+    for button in [3, 2]:
+        pointer(x, y, button, True)
+        pointer(x, y, button, False)
+        if button == 3:
+            assert evaluate("Main.layoutManager._bgManagers.some(b=>b.backgroundActor._backgroundMenu.isOpen)")
+            evaluate("Main.layoutManager._bgManagers.forEach(b=>b.backgroundActor._backgroundMenu.close()); true")
+            time.sleep(.2)
+    pointer(x, y, 1, True)
+    pointer(x+50, y)
+    pointer(x, y, 1, False)
+    assert evaluate("global.clockTest._settings.get_string('movement')==='smooth' && global.clockTest._settings.get_boolean('show-second-hand')")
+evaluate("global.clockTest._settings.set_boolean('always-on-top',false); true")
+print('PASS: real pointer cycles in both stacking modes; right/middle and dragging preserve mode.')
+
 # Toggle the same actor between motion updates and minute-only updates.
 assert evaluate("global.clockTest._settings.get_boolean('show-second-hand')")
 evaluate("global.clockTestActor=global.clockTest._actor; global.clockOriginalSignals=global.clockTest._signals.length; true")
@@ -71,6 +115,20 @@ try:
             break
         time.sleep(.1)
     assert evaluate("global.get_window_actors().some(a=>a.meta_window.get_title()==='Clock stacking test')")
+    # A transparent DESKTOP client reproduces desktop-icon extensions such as DING.
+    evaluate("global.desktopTest=global.get_window_actors().find(a=>a.meta_window.get_title()==='Clock stacking test'); global.desktopTest.meta_window.set_type(imports.gi.Meta.WindowType.DESKTOP); global.desktopTest.meta_window.move_resize_frame(false,0,0,1280,800); global.desktopTest.opacity=0; true")
+    time.sleep(.3)
+    x, y = evaluate("[global.clockTest._actor.x+global.clockTest._actor.width/2,global.clockTest._actor.y+global.clockTest._actor.height/2]")
+    evaluate("global.clockTest._settings.set_string('movement','tick'); global.clockTest._settings.set_boolean('show-second-hand',false); true")
+    pointer(x, y, 1, True)
+    pointer(x, y, 1, False)
+    assert evaluate("global.clockTest._settings.get_boolean('show-second-hand') && global.clockTest._settings.get_string('movement')==='smooth'")
+    evaluate("global.desktopTest.meta_window.set_type(imports.gi.Meta.WindowType.NORMAL); global.desktopTest.opacity=255; true")
+    time.sleep(.3)
+    pointer(x, y, 1, True)
+    pointer(x, y, 1, False)
+    assert evaluate("global.clockTest._settings.get_string('movement')==='smooth'")
+    print('PASS: primary clicks over transparent DESKTOP client; normal covering window does not cycle.')
     for maximized in [False, True]:
         evaluate("global.testWindow=global.get_window_actors().find(a=>a.meta_window.get_title()==='Clock stacking test'); true")
         if maximized:

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 — 2026-12-03
+
+- Left-click the visible clock face to cycle Smooth → Tick → Disabled → Smooth
+  using the existing persistent settings and animation lifecycle.
+- Keep the drawing actor non-reactive; preserve right-click desktop menus and
+  middle-click behavior. Dragging does not cycle the hand. Remove the primary-click
+  gesture and its handlers on disable. No new timers, settings or schema changes.
+- Verify real pointer clicks and context menus in both stacking modes on GNOME
+  Shell 50.6, alongside minute-only Disabled updates, resumption and cleanup.
+- User acceptance completed with Desktop Icons NG (DING) disabled. With DING
+  enabled, desktop clicks bypass the gesture and cycling does not work. GNOME 51
+  remains allowed in metadata but untested at runtime.
+
 ## 1.3.0 — 2026-11-21
 
 - Document disabling Show Second Hand to minimize performance impact by stopping
