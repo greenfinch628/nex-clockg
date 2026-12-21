@@ -96,9 +96,9 @@ Changes apply immediately and are stored in the extension's own GSettings path,
 `/org/gnome/shell/extensions/nex-clockg/`. The selected corner and padding use the primary monitor's
 work area and follows work-area and monitor changes. Offsets are clamped to the
 available area. Left-click anywhere on the visible circular face to cycle
-**Smooth → Tick → Disabled → Smooth**. The cycle reads the current settings,
+**Disabled → Tick → Smooth → Disabled**. The cycle reads the current settings,
 applies immediately, and persists through GSettings. Re-enabling through this
-cycle always selects Smooth. Right-click retains the desktop context menu, and
+cycle always selects Tick. Right-click retains the desktop context menu, and
 middle-click retains its existing behavior. The widget is not draggable, and
 dragging across the face does not change the mode.
 It hides in overview and on the lock screen. Application windows cover it when Always on Top is Off (the default for both new

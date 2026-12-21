@@ -70,10 +70,10 @@ export default class NexClock extends Extension {
 
     _cycleSeconds() {
         if (!this._settings.get_boolean('show-second-hand')) {
-            this._settings.set_string('movement', 'smooth');
-            this._settings.set_boolean('show-second-hand', true);
-        } else if (this._settings.get_string('movement') === 'smooth') {
             this._settings.set_string('movement', 'tick');
+            this._settings.set_boolean('show-second-hand', true);
+        } else if (this._settings.get_string('movement') === 'tick') {
+            this._settings.set_string('movement', 'smooth');
         } else {
             this._settings.set_boolean('show-second-hand', false);
         }

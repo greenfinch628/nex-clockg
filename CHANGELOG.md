@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1 — 2026-12-21
+
+- Change left-click second-hand cycling to Disabled → Tick → Smooth → Disabled.
+- When the second hand is hidden, the first click enables one-second ticking
+  and the next click enables smooth sweeping.
+- Retain existing settings, animation lifecycle and minute-only updates
+  while the second hand is disabled.
+- Desktop Icons NG (DING) compatibility remains unresolved.
+
 ## 1.4.0 — 2026-12-03
 
 - Left-click the visible clock face to cycle Smooth → Tick → Disabled → Smooth

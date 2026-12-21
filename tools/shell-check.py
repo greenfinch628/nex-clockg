@@ -50,7 +50,8 @@ time.sleep(1)
 for on_top in [False, True]:
     evaluate(f"global.clockTest._settings.set_boolean('always-on-top',{str(on_top).lower()}); true")
     x, y = evaluate("[global.clockTest._actor.x+global.clockTest._actor.width/2,global.clockTest._actor.y+global.clockTest._actor.height/2]")
-    for movement, shown in [('tick', True), ('tick', False), ('smooth', True)]:
+    evaluate("global.clockTest._settings.set_string('movement','smooth'); global.clockTest._settings.set_boolean('show-second-hand',false); true")
+    for movement, shown in [('tick', True), ('smooth', True), ('smooth', False), ('tick', True)]:
         pointer(x, y, 1, True)
         pointer(x, y, 1, False)
         assert evaluate(f"global.clockTest._settings.get_string('movement')==='{movement}' && global.clockTest._settings.get_boolean('show-second-hand')==={str(shown).lower()}"), (on_top, movement, shown)
@@ -65,7 +66,7 @@ for on_top in [False, True]:
     pointer(x, y, 1, True)
     pointer(x+50, y)
     pointer(x, y, 1, False)
-    assert evaluate("global.clockTest._settings.get_string('movement')==='smooth' && global.clockTest._settings.get_boolean('show-second-hand')")
+    assert evaluate("global.clockTest._settings.get_string('movement')==='tick' && global.clockTest._settings.get_boolean('show-second-hand')")
 evaluate("global.clockTest._settings.set_boolean('always-on-top',false); true")
 print('PASS: real pointer cycles in both stacking modes; right/middle and dragging preserve mode.')
 
@@ -122,12 +123,12 @@ try:
     evaluate("global.clockTest._settings.set_string('movement','tick'); global.clockTest._settings.set_boolean('show-second-hand',false); true")
     pointer(x, y, 1, True)
     pointer(x, y, 1, False)
-    assert evaluate("global.clockTest._settings.get_boolean('show-second-hand') && global.clockTest._settings.get_string('movement')==='smooth'")
+    assert evaluate("global.clockTest._settings.get_boolean('show-second-hand') && global.clockTest._settings.get_string('movement')==='tick'")
     evaluate("global.desktopTest.meta_window.set_type(imports.gi.Meta.WindowType.NORMAL); global.desktopTest.opacity=255; true")
     time.sleep(.3)
     pointer(x, y, 1, True)
     pointer(x, y, 1, False)
-    assert evaluate("global.clockTest._settings.get_string('movement')==='smooth'")
+    assert evaluate("global.clockTest._settings.get_string('movement')==='tick' && global.clockTest._settings.get_boolean('show-second-hand')")
     print('PASS: primary clicks over transparent DESKTOP client; normal covering window does not cycle.')
     for maximized in [False, True]:
         evaluate("global.testWindow=global.get_window_actors().find(a=>a.meta_window.get_title()==='Clock stacking test'); true")
